@@ -5,6 +5,9 @@ from adversarial_search_problem import AdversarialSearchProblem, GameState
 import copy
 import go_utils
 
+# my imports
+import random
+
 Action = int
 Coordinate = Tuple[int, int]
 
@@ -242,6 +245,7 @@ class GoProblem(AdversarialSearchProblem[GoState, Action]):
             List of legal action indices
         """
         actions = list(state.legal_actions())
+        random.shuffle(actions)
         
         return actions
 

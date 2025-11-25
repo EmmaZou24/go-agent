@@ -131,7 +131,88 @@ class MinimaxAgent(GameAgent):
             best_action (Action): best action for current game state
         """
         # TODO Part 1: implement get_move method of MinimaxAgent
-        pass
+
+        ## MAX VALUE HELPER METHOD
+        def max_value(state: GoState, curr_depth: int) -> Tuple[float, int, Action]:
+            """
+            Returns the maximum of the minimum values of neighboring states, given a state.
+            Args:
+                asp: A HeuristicAdversarialSearchProblem representing the game.
+                state: A GameState representing the current state.
+                curr_depth: An int representing the current depth (counting backward from the initial
+                cutoff) that the algorithm is at
+            Returns:
+                Tuple containing:
+                    - Maximized minimum value of the current state
+                    - Number of states expanded during the call (including from any functions called within)
+                    - Action representing the best action corresponding to the maximized minimum value
+            """
+            state_count = 0
+            
+            if self.search_problem.is_terminal_state(state):
+                return (10000*self.search_problem.get_result(state), state_count, None)
+            if curr_depth <= 0: #when depth limit is reached
+                return (self.search_problem.heuristic(state,0), state_count, None)
+            # curr_depth -= 1 #one more depth
+
+            maxi = float('-inf')
+            best_action = None
+            neighbor_actions = self.search_problem.get_available_actions(state)
+            state_count += 1
+            for neighbor_act in neighbor_actions:
+                neighbor = self.search_problem.transition(state, neighbor_act)
+                # val, states, action = minimax_value(asp, neighbor, curr_depth)
+                val, states, action = min_value(neighbor, curr_depth-1)
+                if val>maxi:
+                    maxi = val
+                    best_action = neighbor_act
+                # print(maxi)
+                state_count += states
+            return (maxi, state_count, best_action)
+        
+        ## MIN VALUE HELPER
+        def min_value(state: GoState, curr_depth: int) -> Tuple[float, int, Action]:
+            state_count = 0
+            if self.search_problem.is_terminal_state(state):
+                return (10000*self.search_problem.get_result(state), state_count, None)
+            if curr_depth <= 0: #when depth limit is reached
+                return (self.search_problem.heuristic(state,0), state_count, None)
+            # curr_depth -= 1 #one more depth
+
+            
+            mini = float('inf')
+            best_action = None
+            neighbor_actions = self.search_problem.get_available_actions(state)
+            state_count += 1
+            for neighbor_act in neighbor_actions:
+                neighbor = self.search_problem.transition(state, neighbor_act)
+                # val, states, action = minimax_value(asp, neighbor, curr_depth)
+                val, states, action = max_value(neighbor, curr_depth-1)
+                if val<mini:
+                    mini = val
+                    best_action = neighbor_act
+                # print(mini)
+                state_count += states
+            return (mini, state_count, best_action)
+
+        start = game_state
+
+        if self.search_problem.is_terminal_state(start):
+            return None
+        
+        if self.depth <= 0:
+            return None
+
+        player = start.player_to_move()
+
+        # player turn
+        if player==0:
+            val, states, action = max_value(start, self.depth)
+            return action
+        else:
+            val, states, action = min_value(start, self.depth)
+            return action
+        # pass
 
     def __str__(self):
         return f"MinimaxAgent w/ depth {self.depth} + " + str(self.search_problem)
@@ -157,7 +238,81 @@ class AlphaBetaAgent(GameAgent):
             best_action (Action): best action for current game state
         """
         # TODO Part 1: implement get_move algorithm of AlphaBeta Agent
-        pass
+        ## MAXVALUE HELPER
+        def ab_max_value(state: GoState, curr_depth: int, alpha: float, beta: float) -> Tuple[float, int, Action]:
+            state_count = 0
+            if self.search_problem.is_terminal_state(state):
+                return (self.search_problem.get_result(state), 0, None)
+            if curr_depth <= 0: #when depth limit is reached
+                return (self.search_problem.heuristic(state,0), state_count, None)
+            # curr_depth -= 1 #one more depth
+
+            maxi = float('-inf')
+            best_action = None
+            neighbor_actions = self.search_problem.get_available_actions(state)
+            state_count += 1
+            for neighbor_act in neighbor_actions:
+                neighbor = self.search_problem.transition(state, neighbor_act)
+                # val, states, action = alpha_beta_help(asp, neighbor, alpha, beta, curr_depth)
+                val, states, action = ab_min_value(neighbor, curr_depth-1, alpha, beta)
+                if val>maxi:
+                    maxi = val
+                    best_action = neighbor_act
+                state_count += states
+                #pruning
+                if maxi>=beta:
+                    return (maxi, state_count, best_action)
+                alpha = max(alpha, maxi)
+            return (maxi, state_count, best_action)
+        
+        ## MINVALUE HELPER
+
+        def ab_min_value(state: GoState, curr_depth: int, alpha: float, beta: float) -> Tuple[float, int, Action]:
+            state_count = 0
+            if self.search_problem.is_terminal_state(state):
+                return (self.search_problem.get_result(state), 0, None)
+            if curr_depth <= 0: #when depth limit is reached
+                return (self.search_problem.heuristic(state,0), state_count, None)
+            # curr_depth -= 1 #one more depth
+
+            mini = float('inf')
+            best_action = None
+            neighbor_actions = self.search_problem.get_available_actions(state)
+            state_count += 1
+            for neighbor_act in neighbor_actions:
+                neighbor = self.search_problem.transition(state, neighbor_act)
+                # val, states, action = alpha_beta_help(asp, neighbor, alpha, beta, curr_depth)
+                val, states, action = ab_max_value(neighbor, curr_depth-1, alpha, beta)
+                if val<mini:
+                    mini = val
+                    best_action = neighbor_act
+                state_count += states
+                if mini<=alpha:
+                    return (mini, state_count, best_action)
+                beta = min(beta, mini)
+            return (mini, state_count, best_action)
+
+        start = game_state
+
+        alpha = float('-inf')
+        beta = float('inf')
+
+        if self.search_problem.is_terminal_state(start):
+            return None
+        
+        if self.depth <= 0:
+            return None
+
+        player = start.player_to_move()
+
+        # player turn
+        if player==0:
+            val, states, action = ab_max_value(start, self.depth, alpha, beta)
+            return action
+        else:
+            val, states, action = ab_min_value(start, self.depth, alpha, beta)
+            return action
+        
 
     def __str__(self):
         return f"AlphaBeta w/ depth {self.depth} + " + str(self.search_problem)

@@ -317,28 +317,140 @@ class AlphaBetaAgent(GameAgent):
     def __str__(self):
         return f"AlphaBeta w/ depth {self.depth} + " + str(self.search_problem)
 
+def get_features(game_state: GoState):
+    """
+    Map a game state to a list of features.
+
+    Some useful functions from game_state include:
+        game_state.size: size of the board
+        get_pieces_coordinates(player_index): get coordinates of all pieces of a player (0 or 1)
+        get_pieces_array(player_index): get a 2D array of pieces of a player (0 or 1)
+        
+        get_board(): get a 2D array of the board with 4 channels (player 0, player 1, empty, and player to move). 4 channels means the array will be of size 4 x n x n
+    
+        Descriptions of these methods can be found in the GoState
+
+    Input:
+        game_state: GoState to encode into a fixed size list of features
+    Output:
+        features: list of features
+    """
+    if type(game_state)==GoState:
+        board_size = game_state.size
+    else: board_size = game_state["size"]
+    
+    # TODO: Encode game_state into a list of features
+    features = [0 for _ in range(2*(board_size**2) + 3)] #length = 2*(board_size**2) + 1 for player to move + 1 for pieces of player 0 + 1 for pieces of player 1
+
+    if type(game_state)==GoState:
+        curr_player = game_state.player_to_move()
+    else: curr_player = game_state["player_to_move"]
+
+    player_pieces = [0,0]
+
+    for player in [0,1]:
+        # coords = []
+        if type(game_state)==GoState:
+            coords = game_state.get_pieces_coordinates(player)
+        else:
+            if player==0:
+                coords = game_state["black_pieces"]
+            else:
+                coords = game_state["white_pieces"]
+        for coord in coords:
+            index = coord[0]*board_size + coord[1] #index from 0 to board_size, not accounting for player number
+            features[(player)*board_size + index] = 1 #marking the player as having a piece
+            other_player = -(player-1)
+            features[(other_player)*board_size + index] = 0 #marking the OTHER player as not having a piece
+            player_pieces[player] +=1 #increment number of pieces of the player
+
+    features[2*(board_size**2)] = curr_player
+    features[2*(board_size**2)+1] = player_pieces[0]
+    features[2*(board_size**2)+2] = player_pieces[1]
+
+    return features
+
+class GoProblemLearnedHeuristic(GoProblem):
+    def __init__(self, model=None, state=None):
+        super().__init__(state=state)
+        self.model = model
+
+    def encoding(self, state):
+        """
+        Get encoding of state (convert state to features)
+        Note, this may call get_features() from Task 1. 
+
+        Input:
+            state: GoState to encode into a fixed size list of features
+        Output:
+            features: list of features
+        """
+        # TODO: get encoding of state (convert state to features)
+        features = get_features(state)
+
+        return features
+
+    def heuristic(self, state, player_index):
+        """
+        Return heuristic (value) of current state
+
+        Input:
+            state: GoState to encode into a fixed size list of features
+            player_index: index of player to evaluate heuristic for
+        Output:
+            value: heuristic (value) of current state
+        """
+        # TODO: Compute heuristic (value) of current state
+        features = self.encoding(state)
+        features_tensor = torch.tensor(features, dtype=torch.float32)
+        value = self.model.forward(features_tensor)
+
+
+        # Note, your agent may perform better if you force it not to pass
+        # (i.e., don't select action #25 on a 5x5 board unless necessary)
+        return value
+
+    def __str__(self) -> str:
+        return "Learned Heuristic"
 
 
 def create_value_agent_from_model():
     """
-    Create agent object from saved model. 
-    This (or other methods like this) will be how your agents will be created in gradescope and in the final tournament.
-
-    In the game_runner file, there is a factory function that will call this function to create an agent.
-    You can run games with your agent against other agents by running game_runner.py with the appropriate command line arguments.
+    Create agent object from saved model. This (or other methods like this) will be how your agents will be created in gradescope and in the final tournament.
     """
-    # TODO: Update model path to your saved model
-    model_path = "value_model.pt"
 
+    model_path = "value_model.pt"
     # TODO: Update number of features for your own encoding size
-    feature_size = 0
+    feature_size = 53
     model = load_model(model_path, ValueNetwork(feature_size))
     heuristic_search_problem = GoProblemLearnedHeuristic(model)
 
     # TODO: Try with other heuristic agents (IDS/AB/Minimax)
-    learned_agent = GreedyAgent(heuristic_search_problem)
+    learned_agent = AlphaBetaAgent(2, heuristic_search_problem)
 
     return learned_agent
+
+
+# def create_value_agent_from_model():
+#     """
+#     Create agent object from saved model. 
+#     This (or other methods like this) will be how your agents will be created in gradescope and in the final tournament.
+
+#     In the game_runner file, there is a factory function that will call this function to create an agent.
+#     You can run games with your agent against other agents by running game_runner.py with the appropriate command line arguments.
+#     """
+#     # TODO: Update model path to your saved model
+#     model_path = "value_model.pt"
+
+#     # TODO: Update number of features for your own encoding size
+#     feature_size = 0
+#     model = load_model(model_path, ValueNetwork(feature_size))
+#     heuristic_search_problem = GoProblemLearnedHeuristic(model)
+
+#     # TODO: Try with other heuristic agents (IDS/AB/Minimax)
+#     learned_agent = GreedyAgent(heuristic_search_problem)
+
+#     return learned_agent
 
 
 ################################################

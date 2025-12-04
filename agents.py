@@ -734,8 +734,8 @@ class MCTSAgent(GameAgent):
 
         #initialization
         head = MCTSNode(game_state)
-        if not head.children:
-            self.expand(head)
+        # if not head.children:
+        #     self.expand(head)
 
         num_iterations = 0
         #loop

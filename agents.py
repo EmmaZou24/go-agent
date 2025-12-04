@@ -739,28 +739,28 @@ class MCTSAgent(GameAgent):
 
         num_iterations = 0
         #loop
-        while time.perf_counter()-start_time < cutoff_time*0.95:
+        while time.perf_counter()-start_time < cutoff_time*0.5:
             #SELECT
             leaf = self.select(head)
             # if time.perf_counter()-start_time >= cutoff_time*0.95:
             #     break
             #EXPAND
-            children = self.expand(leaf)
+            child = self.expand(leaf)
             # if time.perf_counter()-start_time >= cutoff_time*0.95:
             #     break
             #SIMULATE
-            results = [] # +1 for black win, -1 for white win, 0 for unfinished
-            for child in children:
-                if time.perf_counter()-start_time >= cutoff_time:
-                    results.append(0)
-                else:
-                    results.append(self.random_rollout(child))
-            # results = self.simulate(children)
+            # results = [] # +1 for black win, -1 for white win, 0 for unfinished
+            # for child in children:
+            #     if time.perf_counter()-start_time >= cutoff_time:
+            #         results.append(0)
+            #     else:
+            #         results.append(self.random_rollout(child))
+            result = self.simulate(child)
             
             # if time.perf_counter()-start_time >= cutoff_time*0.95:
             #     break
             #BACKPROPAGATE
-            self.backpropagate(results, children)
+            self.backpropagate(result, child)
             num_iterations += 1
         
         best_child_ind = np.argmax([child.visits for child in head.children])
@@ -776,6 +776,10 @@ class MCTSAgent(GameAgent):
             if curr_node.state.is_terminal():
                 return curr_node
             #uct calculations
+            if not curr_node.state.legal_actions():
+                return curr_node
+            if len(curr_node.children) < len(curr_node.state.legal_actions()):
+                return curr_node
             uct_scores = []
             for child in curr_node.children:
                 if child.visits==0:
@@ -783,27 +787,52 @@ class MCTSAgent(GameAgent):
                     # return child #automatically return an unvisited child
                 else:
                     value_term = child.value / child.visits
-                    explore_term = self.c * np.sqrt(np.log(child.parent.visits) / child.visits)
+                    explore_term = self.c * np.sqrt(np.log(curr_node.visits) / child.visits)
                     uct_scores.append(value_term + explore_term)
             curr_node = curr_node.children[np.argmax(uct_scores)] #best child
         return curr_node
 
-    def expand(self, leaf: MCTSNode) -> List[MCTSNode]:
+    def expand(self, leaf: MCTSNode) -> MCTSNode:
+        #SINGLE EXPANSION
+        #set of actions
+        #set of already explored actions from existing children
+        #set of not explored actions
+        #randomly select one unexplored action -> node
+        #add to tree
         if leaf.state.is_terminal():
-            return [leaf]
-        children = []
-        for action in leaf.state.legal_actions():
-            child = MCTSNode(self.search_problem.transition(leaf.state, action), leaf, None, action)
-            children.append(child)
-        
-        leaf.children = children
-        return children
+            return leaf
+        all_actions = set(leaf.state.legal_actions())
+        if not all_actions:
+            return leaf
+        explored_actions = set([child.action for child in leaf.children]) if leaf.children else set()
+        not_explored = list(all_actions - explored_actions)
+        rand_int = int(random.random()*len(not_explored))
+        action = not_explored[rand_int]
 
-    def simulate(self, children: List[MCTSNode]) -> List[int]:
-        results = []
-        for child in children:
-            results.append(self.random_rollout(child)) # +1 for black win, -1 for white win
-        return results
+        child = MCTSNode(self.search_problem.transition(leaf.state, action), leaf, None, action)
+        leaf.children.append(child)
+        return child
+
+        # children = []
+        # for action in leaf.state.legal_actions():
+        #     child = MCTSNode(self.search_problem.transition(leaf.state, action), leaf, None, action)
+        #     children.append(child)
+        
+        # leaf.children = children
+        # return children
+
+    def simulate(self, node: MCTSNode) -> int:
+        curr_state = node.state
+        while not curr_state.is_terminal():
+            actions = self.search_problem.get_available_actions(curr_state)
+            rand_ind = int(random.random() * len(actions))
+            act = actions[rand_ind]
+            curr_state = self.search_problem.transition(curr_state, act)
+        return self.search_problem.get_result(curr_state)
+        # results = []
+        # for child in children:
+        #     results.append(self.random_rollout(child)) # +1 for black win, -1 for white win
+        # return results
     
     # uniform rollout helper function
     # lowkey cannot implement time limit here
@@ -818,21 +847,20 @@ class MCTSAgent(GameAgent):
                 
 
     # also lowkey cannot have time limit here?
-    def backpropagate(self, results: List[int], children: List[MCTSNode]):
-        for child, result in zip(children, results):
-            curr_node = child
-            while curr_node:
-                curr_node.visits = curr_node.visits+1
-                if result==-1 and curr_node.state.player_to_move()==0:
-                    curr_node.value = curr_node.value+1
-                elif result==1 and curr_node.state.player_to_move()==1:
-                    curr_node.value = curr_node.value+1
-                # white_win_black_player =  #condition 1
-                # black_win_white_player =  #condition 2
-                # if white_win_black_player or black_win_white_player: #white win for black player
-                #     curr_node.value = curr_node.value+1
-                #go backwards!
-                curr_node = curr_node.parent
+    def backpropagate(self, result: int, child: MCTSNode):
+        curr_node = child
+        while curr_node:
+            curr_node.visits = curr_node.visits+1
+            if result==-1 and curr_node.state.player_to_move()==0:
+                curr_node.value = curr_node.value+1
+            elif result==1 and curr_node.state.player_to_move()==1:
+                curr_node.value = curr_node.value+1
+            # white_win_black_player =  #condition 1
+            # black_win_white_player =  #condition 2
+            # if white_win_black_player or black_win_white_player: #white win for black player
+            #     curr_node.value = curr_node.value+1
+            #go backwards!
+            curr_node = curr_node.parent
 
     def __str__(self):
         return "MCTS"

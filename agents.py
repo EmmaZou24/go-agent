@@ -482,10 +482,199 @@ class IterativeDeepeningAgent(GameAgent):
             best_action (Action): best action for current game state
         """
         # TODO Part 2: implement get_move algorithm of IterativeDeepeningAgent
-        pass
+        # TIME
+        start_time = time.perf_counter() #seconds
+        
+        best_move = None
+        depth = 1
+        while time.perf_counter()-start_time < self.cutoff_time*0.9:
+            # move = self.alpha_beta_helper(game_state, start_time, self.cutoff_time*0.95, depth)
+            ########################## ALPHA BETA
+            start = game_state
+
+            alpha = float('-inf')
+            beta = float('inf')
+
+            if self.search_problem.is_terminal_state(start):
+                # return None
+                best_move = None
+            
+            if depth <= 0:
+                # return None
+                best_move = None
+
+            player = start.player_to_move()
+
+            # player turn
+            if player==0:
+                val, states, action = self.ab_max_value(start, depth, alpha, beta, start_time, self.cutoff_time*1)
+                # return action
+                best_move = action
+                
+            else:
+                val, states, action = self.ab_min_value(start, depth, alpha, beta, start_time, self.cutoff_time*1)
+                # return action
+                best_move = action
+            ##########################
+            # if move is not None:
+            #     best_move = move
+            depth += 1
+        # print("Time:", time.perf_counter()-start_time)
+        # print("Depth:", depth-1)
+        return best_move
+    
+    def ab_max_value(self, state: GoState, curr_depth: int, alpha: float, beta: float, start_time: int, time_limit: int) -> Tuple[float, int, Action]:
+        if time.perf_counter()-start_time > time_limit*0.90:
+            return (0, 0, state.legal_actions()[0]) if state.legal_actions() else (0,0,None)
+        state_count = 0
+        if self.search_problem.is_terminal_state(state):
+            return (self.search_problem.get_result(state), 0, None)
+        if curr_depth <= 0: #when depth limit is reached
+            return (self.search_problem.heuristic(state,0), state_count, None)
+        # curr_depth -= 1 #one more depth
+
+        maxi = float('-inf')
+        best_action = None
+        neighbor_actions = self.search_problem.get_available_actions(state)
+        state_count += 1
+        for neighbor_act in neighbor_actions:
+            # if time.time()-start_time > time_limit:
+            #     return (maxi, state_count, best_action)
+            neighbor = self.search_problem.transition(state, neighbor_act)
+            # val, states, action = alpha_beta_help(asp, neighbor, alpha, beta, curr_depth)
+            val, states, action = self.ab_min_value(neighbor, curr_depth-1, alpha, beta, start_time, time_limit)
+            if val>maxi:
+                maxi = val
+                best_action = neighbor_act
+            state_count += states
+            #pruning
+            if maxi>=beta:
+                return (maxi, state_count, best_action)
+            alpha = max(alpha, maxi)
+        return (maxi, state_count, best_action)
+    
+    ## MINVALUE HELPER
+
+    def ab_min_value(self, state: GoState, curr_depth: int, alpha: float, beta: float, start_time: int, time_limit: int) -> Tuple[float, int, Action]:
+        if time.perf_counter()-start_time > time_limit*0.90:
+            return (0, 0, state.legal_actions()[0]) if state.legal_actions() else (0,0,None)
+        state_count = 0
+        if self.search_problem.is_terminal_state(state):
+            return (self.search_problem.get_result(state), 0, None)
+        if curr_depth <= 0: #when depth limit is reached
+            return (self.search_problem.heuristic(state,0), state_count, None)
+        # curr_depth -= 1 #one more depth
+
+        mini = float('inf')
+        best_action = None
+        neighbor_actions = self.search_problem.get_available_actions(state)
+        state_count += 1
+        for neighbor_act in neighbor_actions:
+            # if time.time()-start_time > time_limit:
+            #     return (mini, state_count, best_action)
+            neighbor = self.search_problem.transition(state, neighbor_act)
+            # val, states, action = alpha_beta_help(asp, neighbor, alpha, beta, curr_depth)
+            val, states, action = self.ab_max_value(neighbor, curr_depth-1, alpha, beta, start_time, time_limit)
+            if val<mini:
+                mini = val
+                best_action = neighbor_act
+            state_count += states
+            if mini<=alpha:
+                return (mini, state_count, best_action)
+            beta = min(beta, mini)
+        return (mini, state_count, best_action)
+    
+    # def alpha_beta_helper(self, game_state: GoState, start_time, time_limit, depth) -> Action:
+    #     # start_time = time.time()
+    #     if time.time()-start_time > time_limit*0.95:
+    #         return game_state.legal_actions()[0] if game_state.legal_actions() else None
+
+    #     #HELPERS
+    #     def ab_max_value(state: GoState, curr_depth: int, alpha: float, beta: float) -> Tuple[float, int, Action]:
+    #         if time.time()-start_time > time_limit*0.90:
+    #             return (0, 0, state.legal_actions()[0]) if state.legal_actions() else (0,0,None)
+    #         state_count = 0
+    #         if self.search_problem.is_terminal_state(state):
+    #             return (self.search_problem.get_result(state), 0, None)
+    #         if curr_depth <= 0: #when depth limit is reached
+    #             return (self.search_problem.heuristic(state,0), state_count, None)
+    #         # curr_depth -= 1 #one more depth
+
+    #         maxi = float('-inf')
+    #         best_action = None
+    #         neighbor_actions = self.search_problem.get_available_actions(state)
+    #         state_count += 1
+    #         for neighbor_act in neighbor_actions:
+    #             # if time.time()-start_time > time_limit:
+    #             #     return (maxi, state_count, best_action)
+    #             neighbor = self.search_problem.transition(state, neighbor_act)
+    #             # val, states, action = alpha_beta_help(asp, neighbor, alpha, beta, curr_depth)
+    #             val, states, action = ab_min_value(neighbor, curr_depth-1, alpha, beta)
+    #             if val>maxi:
+    #                 maxi = val
+    #                 best_action = neighbor_act
+    #             state_count += states
+    #             #pruning
+    #             if maxi>=beta:
+    #                 return (maxi, state_count, best_action)
+    #             alpha = max(alpha, maxi)
+    #         return (maxi, state_count, best_action)
+        
+    #     ## MINVALUE HELPER
+
+    #     def ab_min_value(state: GoState, curr_depth: int, alpha: float, beta: float) -> Tuple[float, int, Action]:
+    #         if time.time()-start_time > time_limit*0.90:
+    #             return (0, 0, state.legal_actions()[0]) if state.legal_actions() else (0,0,None)
+    #         state_count = 0
+    #         if self.search_problem.is_terminal_state(state):
+    #             return (self.search_problem.get_result(state), 0, None)
+    #         if curr_depth <= 0: #when depth limit is reached
+    #             return (self.search_problem.heuristic(state,0), state_count, None)
+    #         # curr_depth -= 1 #one more depth
+
+    #         mini = float('inf')
+    #         best_action = None
+    #         neighbor_actions = self.search_problem.get_available_actions(state)
+    #         state_count += 1
+    #         for neighbor_act in neighbor_actions:
+    #             # if time.time()-start_time > time_limit:
+    #             #     return (mini, state_count, best_action)
+    #             neighbor = self.search_problem.transition(state, neighbor_act)
+    #             # val, states, action = alpha_beta_help(asp, neighbor, alpha, beta, curr_depth)
+    #             val, states, action = ab_max_value(neighbor, curr_depth-1, alpha, beta)
+    #             if val<mini:
+    #                 mini = val
+    #                 best_action = neighbor_act
+    #             state_count += states
+    #             if mini<=alpha:
+    #                 return (mini, state_count, best_action)
+    #             beta = min(beta, mini)
+    #         return (mini, state_count, best_action)
+
+    #     start = game_state
+
+    #     alpha = float('-inf')
+    #     beta = float('inf')
+
+    #     if self.search_problem.is_terminal_state(start):
+    #         return None
+        
+    #     if depth <= 0:
+    #         return None
+
+    #     player = start.player_to_move()
+
+    #     # player turn
+    #     if player==0:
+    #         val, states, action = ab_max_value(start, depth, alpha, beta)
+    #         return action
+            
+    #     else:
+    #         val, states, action = ab_min_value(start, depth, alpha, beta)
+    #         return action
 
     def __str__(self):
-        return f"IterativeDeepneing + " + str(self.search_problem)
+        return f"IterativeDeepening + " + str(self.search_problem)
     
 
 class MCTSNode:
@@ -539,7 +728,111 @@ class MCTSAgent(GameAgent):
             best_action (Action): best action for current game state
         """
         # TODO Part 2: Implement MCTS
-        pass
+        #time
+        start_time = time.perf_counter() #seconds
+        cutoff_time = 1 # 1 second!!
+
+        #initialization
+        head = MCTSNode(game_state)
+        if not head.children:
+            self.expand(head)
+
+        num_iterations = 0
+        #loop
+        while time.perf_counter()-start_time < cutoff_time*0.95:
+            #SELECT
+            leaf = self.select(head)
+            # if time.perf_counter()-start_time >= cutoff_time*0.95:
+            #     break
+            #EXPAND
+            children = self.expand(leaf)
+            # if time.perf_counter()-start_time >= cutoff_time*0.95:
+            #     break
+            #SIMULATE
+            results = [] # +1 for black win, -1 for white win, 0 for unfinished
+            for child in children:
+                if time.perf_counter()-start_time >= cutoff_time:
+                    results.append(0)
+                else:
+                    results.append(self.random_rollout(child))
+            # results = self.simulate(children)
+            
+            # if time.perf_counter()-start_time >= cutoff_time*0.95:
+            #     break
+            #BACKPROPAGATE
+            self.backpropagate(results, children)
+            num_iterations += 1
+        
+        best_child_ind = np.argmax([child.visits for child in head.children])
+        best_action = head.children[best_child_ind].action
+        print(time.perf_counter()-start_time)
+        print(num_iterations)
+        return best_action
+
+    
+    def select(self, node: MCTSNode) -> MCTSNode:
+        curr_node = node
+        while curr_node.children:
+            if curr_node.state.is_terminal():
+                return curr_node
+            #uct calculations
+            uct_scores = []
+            for child in curr_node.children:
+                if child.visits==0:
+                    uct_scores.append(float('inf')) #greatly prioritize unvisited children??
+                    # return child #automatically return an unvisited child
+                else:
+                    value_term = child.value / child.visits
+                    explore_term = self.c * np.sqrt(np.log(child.parent.visits) / child.visits)
+                    uct_scores.append(value_term + explore_term)
+            curr_node = curr_node.children[np.argmax(uct_scores)] #best child
+        return curr_node
+
+    def expand(self, leaf: MCTSNode) -> List[MCTSNode]:
+        if leaf.state.is_terminal():
+            return [leaf]
+        children = []
+        for action in leaf.state.legal_actions():
+            child = MCTSNode(self.search_problem.transition(leaf.state, action), leaf, None, action)
+            children.append(child)
+        
+        leaf.children = children
+        return children
+
+    def simulate(self, children: List[MCTSNode]) -> List[int]:
+        results = []
+        for child in children:
+            results.append(self.random_rollout(child)) # +1 for black win, -1 for white win
+        return results
+    
+    # uniform rollout helper function
+    # lowkey cannot implement time limit here
+    def random_rollout(self, node: MCTSNode) -> int:
+        curr_state = node.state
+        while not curr_state.is_terminal():
+            actions = self.search_problem.get_available_actions(curr_state)
+            rand_ind = int(random.random() * len(actions))
+            act = actions[rand_ind]
+            curr_state = self.search_problem.transition(curr_state, act)
+        return self.search_problem.get_result(curr_state)
+                
+
+    # also lowkey cannot have time limit here?
+    def backpropagate(self, results: List[int], children: List[MCTSNode]):
+        for child, result in zip(children, results):
+            curr_node = child
+            while curr_node:
+                curr_node.visits = curr_node.visits+1
+                if result==-1 and curr_node.state.player_to_move()==0:
+                    curr_node.value = curr_node.value+1
+                elif result==1 and curr_node.state.player_to_move()==1:
+                    curr_node.value = curr_node.value+1
+                # white_win_black_player =  #condition 1
+                # black_win_white_player =  #condition 2
+                # if white_win_black_player or black_win_white_player: #white win for black player
+                #     curr_node.value = curr_node.value+1
+                #go backwards!
+                curr_node = curr_node.parent
 
     def __str__(self):
         return "MCTS"

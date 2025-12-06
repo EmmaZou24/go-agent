@@ -33,9 +33,28 @@ Depth 4: time consistently runs out for the alphabeta agent!
 
 Thus, depth 3 is the largest depth possible for the alpha beta agent (that still fulfills the Go time constraints)
 
+## Part 2
+
+### Important note about Openspiel and Pygo!
+I used PyGo (because I'm on Windows), which is much slower than OpenSpiel. Because of this, my code runs very well on the Gradescope autograder (which uses OpenSpiel) and is able to iterate 1000+ times per get_move call with a cutoff time of 1 second, but on my local computer (which uses PyGo) it only achieves 1-10 iterations and often results in MCTS failing against simpler agents. To circumvent this while testing and generating my figure, I added a switch that allows me to use a higher cutoff time (20 seconds) for the purpose of tests/experiments, so that MCTS is able to run more iterations and behave more like it would with OpenSpiel.
+
+### 2b 1 (MCTS vs. other agents)
+MCTS very consistently beats the Random, Greedy, and Alpha-Beta agents.
+MCTS and IDS seem to perform similarly well, with MCTS having a slight edge over IDS.
+
+### 2b 2
+I decided to make a heatmap of the # of rollouts per action for a given GoState, where the 2D heatmap cells correspond to the cells in the actual game board. Please see mcts_figure.png for my figure, and state_figure.png for a visualization of the state used to generate it! (Ignore the number labels in state_figure.png)
+
+To create the figure, I added a parameter (create_plot = False by default) in my MCTS get_move method so that MCTS could still function normally, but is still able to feed data on rollouts into a plot upon request. My code for actually calling the function (which I use on a state that I get by iterating randomly through a few actions from the start state) is in mcts_figure.py. I also plot the state on a similar board (please note that black corresponds to the black player, while red corresponds to the white player) for better analysis.
+
+For the given state (and for other randomly generated ones that I have generated a figure for), it appears that MCTS more frequently visits actions/cells that are near already-placed stones for the current player. It also frequently visits cells that could create territory or prevent the opponent from creating territory, which suggests that it has some sense of the concept of territory! One interesting thing is that I also generated a figure when I initially implemented the "one-child" version of expansion for MCTS, which resulted in more variation in the cells visited, compared to the few very highly visited cells in the current figure. This suggests that when MCTS adds all children during expansion, it is able to hone in on the best states more than when MCTS adds only one random child.
+
 # Hours taken:
+Part 1: 4-5
+Part 2: 9-10
 
 # Collaborators:
+jdehaan
 
 # Known Bugs:
 

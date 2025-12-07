@@ -36,7 +36,7 @@ Thus, depth 3 is the largest depth possible for the alpha beta agent (that still
 ## Part 2
 
 ### Important note about Openspiel and Pygo!
-I used PyGo (because I'm on Windows), which is much slower than OpenSpiel. Because of this, my code runs very well on the Gradescope autograder (which uses OpenSpiel) and is able to iterate 1000+ times per get_move call with a cutoff time of 1 second, but on my local computer (which uses PyGo) it only achieves 1-10 iterations and often results in MCTS failing against simpler agents. To circumvent this while testing and generating my figure, I added a switch that allows me to use a higher cutoff time (20 seconds) for the purpose of tests/experiments, so that MCTS is able to run more iterations and behave more like it would with OpenSpiel.
+I used PyGo (because I'm on Windows), which is much slower than OpenSpiel. Because of this, my code runs very well on the Gradescope autograder (which uses OpenSpiel) and is able to iterate 100+ times per get_move call with a cutoff time of 1 second, but on my local computer (which uses PyGo) it only achieves 1-10 iterations and often results in MCTS failing against simpler agents. To circumvent this while testing and generating my figure, I added a switch that allows me to use a higher cutoff time (20 seconds) for the purpose of tests/experiments, so that MCTS is able to run more iterations and behave more like it would with OpenSpiel.
 
 ### 2b 1 (MCTS vs. other agents)
 MCTS very consistently beats the Random, Greedy, and Alpha-Beta agents.

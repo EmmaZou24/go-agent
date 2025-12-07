@@ -637,14 +637,14 @@ class MCTSAgent(GameAgent):
         # TODO Part 2: Implement MCTS
         #time
         start_time = time.perf_counter() #seconds
-        cutoff_time = 15 if not create_plot else 30 # 1 second!!
+        cutoff_time = 1 if not create_plot else 30 # 1 second!!
 
         #initialization
         head = MCTSNode(game_state)
 
         num_iterations = 0
         #loop
-        while time.perf_counter()-start_time < cutoff_time*0.75:
+        while time.perf_counter()-start_time < cutoff_time*0.5:
             #SELECT
             leaf = self.select(head)
             children = self.expand(leaf)

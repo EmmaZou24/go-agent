@@ -644,7 +644,7 @@ class MCTSAgent(GameAgent):
 
         num_iterations = 0
         #loop
-        while time.perf_counter()-start_time < cutoff_time*0.5:
+        while time.perf_counter()-start_time < cutoff_time*0.45:
             #SELECT
             leaf = self.select(head)
             children = self.expand(leaf)
@@ -845,7 +845,7 @@ class MCTSBetterAgent(GameAgent):
 
         num_iterations = 0
         #loop
-        while time.perf_counter()-start_time < cutoff_time*0.5:
+        while time.perf_counter()-start_time < cutoff_time*0.75:
             #SELECT
             leaf = self.select(head)
             children = self.expand(leaf)

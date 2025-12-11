@@ -659,7 +659,7 @@ class MCTSAgent(GameAgent):
         best_child_ind = np.argmax([child.visits for child in head.children])
         best_action = head.children[best_child_ind].action
         print(time.perf_counter()-start_time)
-        print(num_iterations)
+        # print(num_iterations)
 
         ##### PLOT
         if create_plot:
@@ -761,7 +761,7 @@ class MCTSAgent(GameAgent):
                 
 
     # also lowkey cannot have time limit here?
-    def backpropagate(self, results: int, children: MCTSNode):
+    def backpropagate(self, results: List[int], children: List[MCTSNode]):
         for child, result in zip(children, results):
             curr_node = child
             while curr_node:
@@ -782,6 +782,266 @@ class MCTSAgent(GameAgent):
 # Part 3: Final Agent
 #
 ###################################################
+
+class FinalAgent(GameAgent):
+    def __init__(self, c=np.sqrt(2), cutoff_time=1):
+        """
+        Args: 
+            c (float): exploration constant of UCT algorithm
+        """
+        super().__init__()
+        self.c = c
+        self.cutoff_time = 1
+
+        # Initialize Search problem
+        self.search_problem = GoProblem()
+
+    def get_move(self, game_state: GoState, time_limit: float, create_plot: bool = False) -> Action:
+        mcts_better = MCTSBetterAgent(self.c)
+        return mcts_better.get_move(game_state, time_limit)
+
+    def __str__(self):
+        return "Skiblet"
+
+
+class MCTSBetterAgent(GameAgent):
+    def __init__(self, c=np.sqrt(2)):
+        """
+        Args: 
+            c (float): exploration constant of UCT algorithm
+        """
+        super().__init__()
+        self.c = c
+
+        # Initialize Search problem
+        self.search_problem = GoProblem()
+
+        # initialize model for learned heuristic
+        #getting the model
+        feature_size = 53
+        model_path = "value_model.pt"
+        model = load_model(model_path, ValueNetwork(feature_size))
+
+        #heuristic object
+        self.heuristic_search_problem = GoProblemLearnedHeuristic(model)
+
+    def get_move(self, game_state: GoState, time_limit: float, create_plot: bool = False) -> Action:
+        """
+        Get move of agent for given game state using MCTS algorithm
+        
+        Args:
+            game_state (GameState): current game state
+            time_limit (float): time limit for agent to return a move
+        Returns:
+            best_action (Action): best action for current game state
+        """
+        # TODO Part 2: Implement MCTS
+        #time
+        start_time = time.perf_counter() #seconds
+        cutoff_time = 2 if not create_plot else 30 # 1 second!!
+
+        #initialization
+        head = MCTSNode(game_state)
+
+        num_iterations = 0
+        #loop
+        while time.perf_counter()-start_time < cutoff_time*0.25:
+            #SELECT
+            leaf = self.select(head)
+            children = self.expand(leaf)
+            #SIMULATE
+            results = self.simulate(children)
+            #BACKPROPAGATE
+            self.backpropagate(results, children)
+            num_iterations += 1
+        
+        if not head.children:
+            return self.search_problem.get_available_actions(head.state)[0]
+        best_child_ind = np.argmax([child.visits for child in head.children])
+        best_action = head.children[best_child_ind].action
+        print(time.perf_counter()-start_time)
+        print(num_iterations)
+
+        ##### PLOT
+        if create_plot:
+            # action_visits = dict()
+            action_matrix = np.zeros((game_state.size,game_state.size))
+            for child in head.children:
+                #coordinates (including pass)
+                if child.action == child.state.size**2:
+                    continue
+                else:
+                    i, j = child.state.action_index_to_coord(child.action)
+                action_matrix[i,j] = child.visits
+            plt.imshow(action_matrix, cmap='hot_r')
+
+            #labels in cells
+            for i in range(action_matrix.shape[0]):
+                for j in range(action_matrix.shape[1]):
+                    plt.text(j, i, str(action_matrix[i,j]), ha="center", va="center", color="white" if action_matrix[i,j] > 5 else "black", fontsize=10)
+            plt.savefig("mcts_figure.png")
+                
+        return best_action
+
+    
+    def select(self, node: MCTSNode) -> MCTSNode:
+        curr_node = node
+        while curr_node.children:
+            if curr_node.state.is_terminal():
+                return curr_node
+            #uct calculations
+            if not curr_node.state.legal_actions():
+                return curr_node
+            if len(curr_node.children) < len(curr_node.state.legal_actions()):
+                return curr_node
+            uct_scores = []
+            for child in curr_node.children:
+                if child.visits==0:
+                    uct_scores.append(float('inf')) #greatly prioritize unvisited children??
+                    # return child #automatically return an unvisited child
+                else:
+                    value_term = child.value / child.visits
+                    explore_term = self.c * np.sqrt(np.log(curr_node.visits) / child.visits)
+                    uct_scores.append(value_term + explore_term)
+            curr_node = curr_node.children[np.argmax(uct_scores)] #best child
+        return curr_node
+
+    def expand(self, leaf: MCTSNode) -> List[MCTSNode]:
+        if leaf.state.is_terminal():
+            return [leaf]
+
+        children = []
+        for action in leaf.state.legal_actions():
+            child = MCTSNode(self.search_problem.transition(leaf.state, action), leaf, None, action)
+            children.append(child)
+        
+        leaf.children = children
+        return children
+
+    def simulate(self, children: List[MCTSNode]) -> List[int]:
+        results = []
+        for child in children:
+            results.append(self.heuristic_rollout(child)) # +1 for black win, -1 for white win
+        return results
+    
+    # uniform rollout helper function
+    def random_rollout(self, node: MCTSNode) -> int:
+        curr_state = node.state
+        while not curr_state.is_terminal():
+            actions = self.search_problem.get_available_actions(curr_state)
+            rand_ind = int(random.random() * len(actions))
+            act = actions[rand_ind]
+            curr_state = self.search_problem.transition(curr_state, act)
+        return self.search_problem.get_result(curr_state)
+    
+    def heuristic_rollout(self, node: MCTSNode) -> int:
+        curr_state = node.state
+        rand = random.random()
+        if rand<0.2: #to avoid it being completely deterministic
+            return self.random_rollout(node)
+        # actual heuristic rollout!
+        while not curr_state.is_terminal():
+            actions = self.search_problem.get_available_actions(curr_state)
+            # randomization
+            rand = random.random()
+            if rand<0.3:
+                rand_ind = int(random.random() * len(actions))
+                act = actions[rand_ind]
+                curr_state = self.search_problem.transition(curr_state, act)
+                break
+
+            action_vals = []
+            for act in actions:
+                # print('action done')
+                next_state = self.search_problem.transition(curr_state, act)
+                #using our heuristic combination
+                action_vals.append(self.heuristic_combo(
+                    next_state, curr_state.player_to_move())) #use current player
+            best_act = actions[np.argmax(action_vals)]
+            curr_state = self.search_problem.transition(curr_state, best_act)
+        
+        return self.search_problem.get_result(curr_state)
+                
+
+    # also lowkey cannot have time limit here?
+    def backpropagate(self, results: List[int], children: List[MCTSNode]):
+        for child, result in zip(children, results):
+            curr_node = child
+            while curr_node:
+                curr_node.visits = curr_node.visits+1
+                if result==-1 and curr_node.state.player_to_move()==0:
+                    curr_node.value = curr_node.value+1
+                elif result==1 and curr_node.state.player_to_move()==1:
+                    curr_node.value = curr_node.value+1
+                #go backwards!
+                curr_node = curr_node.parent
+    
+    ############## HEURISTICS
+
+    def heuristic_combo(self, state, player_index):
+        """
+        Combines four different heuristics with different weights into one value
+        """
+        capture_heuristic = self.captureHeuristic(state, player_index)
+        proximity_heuristic = self.proximityHeuristic(state, player_index)
+        territory_heuristic = self.territoryHeuristic(state, player_index)
+        learned_heuristic = self.heuristic_search_problem.heuristic(state, player_index).item()
+        
+        weighted_combo = 2*(0.15*capture_heuristic + 0.15*proximity_heuristic 
+                            + 0.3*territory_heuristic + 0.4*learned_heuristic)
+        # print('combo value', weighted_combo)
+        return weighted_combo
+
+    def captureHeuristic(self, state, player_index):
+        """
+        Rewards a state based on how many opponent's stones the current player has captured,
+        which is represented as the player's number of stones minus their opponent's number.
+        """
+        black_stones = len(state.get_pieces_coordinates(0))
+        white_stones = len(state.get_pieces_coordinates(1))
+
+        if player_index==0: #black player
+            return black_stones - white_stones
+        return white_stones - black_stones #white player
+
+    def proximityHeuristic(self, state, player_index):
+        """
+        Rewards a state based on how adjacent the pieces of the current player are, which is 
+        represented as the number of adjacent pieces of the same color.
+        """
+        nd_coords = state.get_pieces_coordinates(player_index) #all stones of the player
+        coords = [tuple(coord) for coord in nd_coords]
+        if len(coords) <= 1:
+            return 0.0
+        adjacencies = 0
+        
+        for coord in coords:
+            row = coord[0]
+            col = coord[1]
+            #check 4-connected neighbors
+            for r, c in [(0, 1), (0, -1), (1, 0), (-1, 0)]:
+                neighbor = (row + r, col + c)
+                if neighbor in coords: #if there is an adjacent piece, add to score
+                    adjacencies += 1
+        
+        #account for overcounting
+        return adjacencies / 2.0
+
+    def territoryHeuristic(self, state, player_index):
+        """
+        Rewards states based on their amount of territory for the player to move. Uses 
+        the get_scores() method in the Game class on the input state.
+        """
+        game = state.internal_state.game #type = Game
+        scores = game.get_scores() #dictionary of scores based on territory
+        return scores[player_index+1] #get_scores uses black=1, white=2
+
+
+    def __str__(self):
+        return "MCTS Better"
+
+
+
 
 def get_final_agent_5x5():
     """Called to construct agent for final submission for 5x5 board"""

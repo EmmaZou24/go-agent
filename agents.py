@@ -838,7 +838,7 @@ class MCTSBetterAgent(GameAgent):
         # TODO Part 2: Implement MCTS
         #time
         start_time = time.perf_counter() #seconds
-        cutoff_time = 2 if not create_plot else 30 # 1 second!!
+        cutoff_time = 1 if not create_plot else 30 # 1 second!!
 
         #initialization
         head = MCTSNode(game_state)

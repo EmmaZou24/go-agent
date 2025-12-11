@@ -367,6 +367,7 @@ def create_agent(agent_type: str, **kwargs) -> Any:
         # Add more agents as needed for part 3
         'final': lambda: FinalAgent(),
         'mctsbetter': lambda: MCTSBetterAgent(),
+        'mctsfinal': lambda: MCTSFinalAgent()
     }
     
     if agent_type.lower() not in agent_map:

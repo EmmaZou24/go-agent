@@ -3,6 +3,32 @@
 
 # Tell us about your implementation!
 
+## Part 3
+
+### Better Playout with Heuristics (MCTS)
+I read the thesis by Petr Baudis to get some ideas on heuristics and/or policies for better rollout simulations in MCTS. In their agent, Pachi, they use a rule-based policy and a combination of different heuristics to select the next state at each node, rather than using uniform random rollout. I decided to use a similar approach of defining several different heuristics that evaluate a state based on different criteria. Instead of applying each heuristic in a fixed order and picking only one heuristic to use at a time (like they do in the paper), however, I add the returned values and weighted them.
+
+Additionally, each of these heuristics takes in TWO states rather than just one: the current state, and the potential next state being evaluated. This is so that the agent can choose a step based on its properties relative to another state. For example, we could calculate captured stones as simply num_black_pieces - num_white_pieces (or vice versa). However, if this results in a positive number but is actually less than the value of the previous state (meaning black overall has more pieces BUT it lost pieces through that move), we don't want to choose it.
+
+The heuristics I implemented (which can be found in MCTSBetterAgent) are as follows:
+- CaptureHeuristic: variation on the SimpleHeuristic that accounts for the player to move. Rewards a state based on how many opponent's stones the current player has captured.
+- ProximityHeuristic: rewards a state based on how adjacent the pieces of the current player are
+- TerritoryHeuristic: uses the get_scores() method in the Game class on an input state, and rewards states based on their amount of territory
+- LearnedHeuristic: the heuristic learned from the ValueNetwork. There is no method for this; instead, the model and GoProblemLearnedHeuristic is initialized when the agent is first created, and the .heuristic() function is called directly on the GoProblemLearnedHeuristic.
+- BorderHeuristic: rewards a state based on the distance of stones from the borders. More distance (meaning more central) is better.
+
+I also added two layers of randomization. When simulate() is called, there is a 20% chance that random_rollout is used instead of the heuristic combination rollout. Then, even in the heuristic combination rollout, there is a 30% chance in each "step" that a random action will be chosen rather than the best action. This is to prevent the algorithm from becoming too deterministic and getting stuck in a loop.
+
+RESULTS: This MCTS agent (known as MCTSBetter) wins consistently against the default MCTS implementation.
+
+### Information Saving
+
+Since there is a possibility that the same state may be achieved by get_move several times, I implemented a dictionary that maps states to their calculated best moves. In the case of a repeated state, the get_move of my final agent has an 80% chance of using the previously calculated best move and a 20% chance of proceeding with the full calculation again (to avoid determinism).
+
+I also implemented a dictionary that tracks the best leaf node calculated by select() for each state. Similarly to the above approach, I added some degree of randomness that allows for recalculation of select() even if the state has already been visited.
+
+RESULTS: While this didn't have a huge effect on the winrate of my agent, I noticed that it was able to decrease the average move time slightly.
+
 # Answer the conceptual questions!
 
 ## Phase 1
@@ -48,22 +74,6 @@ I decided to make a heatmap of the # of rollouts per action for a given GoState,
 To create the figure, I added a parameter (create_plot = False by default) in my MCTS get_move method so that MCTS could still function normally, but is still able to feed data on rollouts into a plot upon request. My code for actually calling the function (which I use on a state that I get by iterating randomly through a few actions from the start state) is in mcts_figure.py. I also plot the state on a similar board (please note that black corresponds to the black player, while red corresponds to the white player) for better analysis.
 
 For the given state (and for other randomly generated ones that I have generated a figure for), it appears that MCTS more frequently visits actions/cells that are near already-placed stones for the current player. It also frequently visits cells that could create territory or prevent the opponent from creating territory, which suggests that it has some sense of the concept of territory! One interesting thing is that I also generated a figure when I initially implemented the "one-child" version of expansion for MCTS, which resulted in more variation in the cells visited, compared to the few very highly visited cells in the current figure. This suggests that when MCTS adds all children during expansion, it is able to hone in on the best states more than when MCTS adds only one random child.
-
-## Part 3
-
-### Better Playout (MCTS)
-I read the thesis by Petr Baudis to get some ideas on heuristics and/or policies for better rollout simulations in MCTS. In their agent, Pachi, they use a rule-based policy and a combination of different heuristics to select the next state at each node, rather than using uniform random rollout. I decided to use a similar approach of defining several different heuristics that evaluate a state based on different criteria. Instead of applying each heuristic in a fixed order and picking only one heuristic to use at a time (like they do in the paper), however, I add the returned values and weighted them.
-
-Additionally, each of these heuristics takes in TWO states rather than just one: the current state, and the potential next state being evaluated. This is so that the agent can choose a step based on its properties relative to another state. For example, we could calculate captured stones as simply num_black_pieces - num_white_pieces (or vice versa). However, if this results in a positive number but is actually less than the value of the previous state (meaning black overall has more pieces BUT it lost pieces through that move), we don't want to choose it.
-
-The heuristics I implemented (which can be found in MCTSBetterAgent) are as follows:
-- CaptureHeuristic: variation on the SimpleHeuristic that accounts for the player to move. Rewards a state based on how many opponent's stones the current player has captured.
-- ProximityHeuristic: rewards a state based on how adjacent the pieces of the current player are
-- TerritoryHeuristic: uses the get_scores() method in the Game class on an input state, and rewards states based on their amount of territory
-- LearnedHeuristic: the heuristic learned from the ValueNetwork. There is no method for this; instead, the model and GoProblemLearnedHeuristic is initialized when the agent is first created, and the .heuristic() function is called directly on the GoProblemLearnedHeuristic.
-
-I also added two layers of randomization. When simulate() is called, there is a 20% chance that random_rollout is used instead of the heuristic combination rollout. Then, even in the heuristic combination rollout, there is a 30% chance in each "step" that a random action will be chosen rather than the best action. This is to prevent the algorithm from becoming too deterministic and getting stuck in a loop.
-
 
 
 # Hours taken:

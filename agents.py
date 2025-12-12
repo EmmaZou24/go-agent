@@ -1090,7 +1090,7 @@ class MCTSFinalAgent(GameAgent):
 
 
     def __str__(self):
-        return "MCTS Better"
+        return "Skiblet"
 
 class MCTSBetterAgent(GameAgent):
     def __init__(self, c=np.sqrt(2)):
@@ -1356,7 +1356,7 @@ class MCTSBetterAgent(GameAgent):
 
 def get_final_agent_5x5():
     """Called to construct agent for final submission for 5x5 board"""
-    return MCTSAgent()
+    return FinalAgent()
 
 def get_final_agent_9x9():
     """Called to construct agent for final submission for 9x9 board"""

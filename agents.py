@@ -659,7 +659,7 @@ class MCTSAgent(GameAgent):
             return self.search_problem.get_available_actions(head.state)[0]
         best_child_ind = np.argmax([child.visits for child in head.children])
         best_action = head.children[best_child_ind].action
-        print(time.perf_counter()-start_time)
+        # print(time.perf_counter()-start_time)
         # print(num_iterations)
 
         ##### PLOT
@@ -860,13 +860,20 @@ class MCTSFinalAgent(GameAgent):
         #time
         start_time = time.perf_counter() #seconds
         cutoff_time = 1 if not create_plot else 30 # 1 second!!
+        multiplier = 0.84
 
         #initialization
         head = MCTSNode(game_state)
 
         num_iterations = 0
+
+        #calculating the "stage" of the game
+        num_stones = game_state.get_pieces_coordinates(0).shape[0] + game_state.get_pieces_coordinates(1).shape[0]
+        if num_stones < 8 or num_stones >= 18:
+            multiplier = 0.48
+
         #loop
-        while time.perf_counter()-start_time < cutoff_time*0.75:
+        while time.perf_counter()-start_time < cutoff_time*multiplier:
             #SELECT
             leaf = self.select(head)
             children = self.expand(leaf)
@@ -1150,8 +1157,8 @@ class MCTSBetterAgent(GameAgent):
             return self.search_problem.get_available_actions(head.state)[0]
         best_child_ind = np.argmax([child.visits for child in head.children])
         best_action = head.children[best_child_ind].action
-        print(time.perf_counter()-start_time)
-        print(num_iterations)
+        # print(time.perf_counter()-start_time)
+        # print(num_iterations)
 
         ##### PLOT
         if create_plot:

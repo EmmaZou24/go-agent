@@ -136,6 +136,9 @@ class GameRunner:
         # Game loop
         current_player = 0
         agents = [agent1, agent2]
+
+        #experiment stats
+        num_moves = 0
         
         while not game.is_terminal_state(state):
             # print(state)
@@ -144,6 +147,9 @@ class GameRunner:
             # Get move from current agent
             action = agents[current_player].get_move(state.clone(), player_times[current_player])
             move_duration = time.time() - start_time
+
+            #experiment stats
+            num_moves += 1
             
             # Update timing
             player_times[current_player] -= move_duration
@@ -171,6 +177,8 @@ class GameRunner:
         
         # Game finished normally
         winner = game.get_result(state)
+        # experiment stats
+        # print(num_moves)
         return GameStats(
             winner=winner,
             player1_time_remaining=player_times[0],
@@ -424,6 +432,7 @@ def main():
             print(f"Player 2 time remaining: {stats.player2_time_remaining:.1f}s")
         elif args.mode == 'tournament':
             runner.play_tournament(agent1, agent2, args.games, verbose=not args.quiet)
+
 
 
 if __name__ == "__main__":

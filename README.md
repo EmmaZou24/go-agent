@@ -21,13 +21,65 @@ I also added two layers of randomization. When simulate() is called, there is a 
 
 RESULTS: This MCTS agent (known as MCTSBetter) wins consistently against the default MCTS implementation.
 
-### Information Saving
+### Information Saving / Transposition Tables
 
-Since there is a possibility that the same state may be achieved by get_move several times, I implemented a dictionary that maps states to their calculated best moves. In the case of a repeated state, the get_move of my final agent has an 80% chance of using the previously calculated best move and a 20% chance of proceeding with the full calculation again (to avoid determinism).
+Since there is a possibility that the same state may be achieved by get_move several times, I implemented a dictionary that maps states to their calculated best moves. In the case of a repeated state, the get_move of my final agent has an 80% chance of using the previously calculated best move and a 20% chance of proceeding with the full calculation again (to avoid determinism). This dictionary acts as a transposition table that allows reuse of information for already-visited states.
 
 I also implemented a dictionary that tracks the best leaf node calculated by select() for each state. Similarly to the above approach, I added some degree of randomness that allows for recalculation of select() even if the state has already been visited.
 
 RESULTS: While this didn't have a huge effect on the winrate of my agent, I noticed that it was able to decrease the average move time slightly.
+
+### Stage-Aware Agent (Time Limit / Hybrid Agents)
+I noticed that if I am able to make my agent account for what "stage" of the game it is in, then several new opportunities for improvement appear: for example, I can then make the agent's time limit usage smarter, and also use hybrid agents depending on the stage of the game.
+
+To get a clearer definition of the "stage" of a game, I ran a series of experiments pitting my final agent against itself, and recorded the average number of moves. To be minimally obtrusive in the stencil code for running games, tournaments, etc. I just added a counter for total number of moves per game and printed that data, then manually calculated the average for 30 games. I got an average of 84.24 moves per game, which means about 42.12 moves per player.
+
+I decided to represent "middle game" as anything beyond the first 8 moves, and "late game" as anything beyond the first 30. For middle game, I did not use a multipler with the cutoff. 
+
+I decided to represent "early game" as any state with less than 8 pieces on the board, and "late game" as any state with more than 18 pieces on the board.
+
+#### RESULTS:
+Playing tournament:   0%|                                                                                      | 0/15 [00:00<?, ?it/s]51
+69
+Playing tournament:   7%|█████▏                                                                       | 1/15 [01:59<27:57, 119.85s/it]40
+39
+Playing tournament:  13%|██████████▎                                                                  | 2/15 [03:26<21:40, 100.07s/it]154
+139
+Playing tournament:  20%|███████████████▍                                                             | 3/15 [08:46<40:09, 200.77s/it]102
+55
+Playing tournament:  27%|████████████████████▌                                                        | 4/15 [11:41<34:53, 190.34s/it]71
+48
+Playing tournament:  33%|█████████████████████████▋                                                   | 5/15 [13:38<27:18, 163.89s/it]84
+92
+Playing tournament:  40%|██████████████████████████████▊                                              | 6/15 [16:29<24:59, 166.59s/it]246
+111
+Playing tournament:  47%|███████████████████████████████████▉                                         | 7/15 [22:12<29:53, 224.15s/it]63
+152
+Playing tournament:  53%|█████████████████████████████████████████                                    | 8/15 [25:37<25:26, 218.00s/it]91
+47
+Playing tournament:  60%|██████████████████████████████████████████████▏                              | 9/15 [27:47<19:03, 190.62s/it]42
+44
+Playing tournament:  67%|██████████████████████████████████████████████████▋                         | 10/15 [29:14<13:12, 158.58s/it]52
+97
+Playing tournament:  73%|███████████████████████████████████████████████████████▋                    | 11/15 [31:38<10:16, 154.18s/it]96
+78
+Playing tournament:  80%|████████████████████████████████████████████████████████████▊               | 12/15 [34:31<07:59, 159.81s/it]43
+Player 1 ran out of time and forfeits the game!
+Playing tournament:  87%|█████████████████████████████████████████████████████████████████▊          | 13/15 [36:07<04:40, 140.44s/it]Player 1 ran out of time and forfeits the game!
+Player 1 ran out of time and forfeits the game!
+Playing tournament:  93%|██████████████████████████████████████████████████████████████████████▉     | 14/15 [37:14<01:58, 118.39s/it]Player 1 ran out of time and forfeits the game!
+Player 1 ran out of time and forfeits the game!
+Playing tournament: 100%|████████████████████████████████████████████████████████████████████████████| 15/15 [38:14<00:00, 152.99s/it]
+Tournament Results
+Games played: 30
+Skiblet wins: 14 (46.7%)
+Skiblet wins: 16 (53.3%)
+Skiblet wins as BLACK: 7
+Skiblet wins as BLACK: 8
+Skiblet avg move time: 1.511s
+Skiblet avg move time: 1.523s
+Skiblet min time remaining: -0.4s
+Skiblet min time remaining: -1.7s
 
 # Answer the conceptual questions!
 

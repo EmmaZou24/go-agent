@@ -36,7 +36,7 @@ To get a clearer definition of the "stage" of a game, I ran a series of experime
 
 I decided to represent "middle game" as anything beyond the first 8 moves, and "late game" as anything beyond the first 30. For middle game, I did not use a multipler with the cutoff. 
 
-I decided to represent "early game" as any state with less than 8 pieces on the board, and "late game" as any state with more than 18 pieces on the board.
+I decided to represent "early game" as any state with less than 8 pieces on the board, and "late game" as any state with more than 18 pieces on the board. For early and late game, I used a "multiplier" of 
 
 #### RESULTS:
 Playing tournament:   0%|                                                                                      | 0/15 [00:00<?, ?it/s]51

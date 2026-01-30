@@ -95,7 +95,6 @@ class GoProblemLearnedHeuristic(HeuristicGoProblem):
         Output:
             features: list of features
         """
-        # TODO: get encoding of state (convert state to features)
         features = get_features(state)
 
         return features
@@ -110,14 +109,10 @@ class GoProblemLearnedHeuristic(HeuristicGoProblem):
         Output:
             value: heuristic (value) of current state
         """
-        # TODO: Compute heuristic (value) of current state
         features = self.encoding(state)
         features_tensor = torch.tensor(features, dtype=torch.float32)
         value = self.model.forward(features_tensor)
 
-
-        # Note, your agent may perform better if you force it not to pass
-        # (i.e., don't select action #25 on a 5x5 board unless necessary)
         return value
 
     def __str__(self) -> str:

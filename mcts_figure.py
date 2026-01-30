@@ -5,8 +5,7 @@ import random
 from agents import MCTSNode, MCTSAgent
 from go_search_problem import GoProblem, GoState, Action, HeuristicGoProblem
 
-
-print("hello??")
+print("MCTS Performance Graphic")
 
 game = GoProblem(size=5)
 state = game.start_state
